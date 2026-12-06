@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Solo i documenti usati dall'app: partita in corso, giocatori, storico.
+    match /scacchi/{doc} {
+      allow read, write: if doc in ['partita', 'giocatori'];
+    }
+    match /storico/{id} {
+      allow read, create, update: if true;
+      allow delete: if false;
+    }
+  }
+}

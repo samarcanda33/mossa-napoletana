@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mossa Napoletana</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mossa Napoletana">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lo stemma di un circolo napoletano, deciso e sportivo, per due amici lontani
+   IDEA: il distintivo "Mossa Napoletana" (rosso, nero, bianco) sopra una scacchiera da circolo
+   PICTURE: la scacchiera stessa, grande, in cornice nera con filo rosso
+   COLOUR and TYPE: bianco, nero, rosso Napoli; Oswald per i titoli come nello stemma, Source Sans 3 per il testo
+   LAYOUT: scacchiera a sinistra, formulario e stato a destra; sotto 860px tutto in colonna */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f0f10);--ink:light-dark(#141414,#f1f1f1);--mute:light-dark(#5f5f5f,#a3a3a3);
+ --card:light-dark(#ffffff,#1b1b1d);--line:light-dark(#e5e5e5,#333336);--acc:light-dark(#c8202a,#ff5a5f);
+ --acc-bg:light-dark(#fbe7e7,#3a1517);--ok:light-dark(#2f6b3a,#7fcf8c);
+ --sq-l:#f4f4f2;--sq-d:#3f3f3f;--frame:#111;--hl:rgba(214,170,40,.55);--chk:rgba(200,30,40,.75)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:600;letter-spacing:.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4vw,40px);text-wrap:balance}
+h2{font-size:24px;margin-bottom:12px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 16px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px)}
+.brand{display:flex;gap:16px;align-items:center}.brand img{width:clamp(64px,10vw,96px);height:auto;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+header.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.sub{color:var(--mute);margin-top:6px}
+.chip[hidden]{display:none}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--acc-bg);color:var(--acc);font-weight:600}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 20px;border-bottom:1px solid var(--line)}
+nav.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--mute)}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.board-wrap{container-type:inline-size;max-width:620px;width:100%;margin:0 auto}
+.plabel{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 2px;font-weight:600}
+.plabel .t{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:400;font-size:14px;white-space:nowrap}
+.plabel.turn .n::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-right:8px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.frame{background:var(--frame);padding:2.2cqi;border-radius:12px;outline:.7cqi solid #c8202a;outline-offset:-1.3cqi;box-shadow:0 14px 30px -12px rgba(40,20,10,.55),inset 0 1px 0 rgba(255,255,255,.15)}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;border-radius:3px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sq{position:relative;display:grid;place-items:center;border:0;padding:0;margin:0;min-height:0;height:auto;width:100%;aspect-ratio:1;overflow:hidden;border-radius:0;background:var(--sq-l);font-size:9.4cqi;line-height:1;cursor:pointer;font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols 2","Apple Symbols",serif}
+.sq.d{background:var(--sq-d)}
+.sq.last::after{content:"";position:absolute;inset:0;background:var(--hl)}
+.sq.sel::after{content:"";position:absolute;inset:0;background:rgba(60,140,220,.45)}
+.sq.chk{background:radial-gradient(circle,var(--chk) 0,rgba(200,30,40,.35) 55%,transparent 75%),var(--sq-l)}
+.sq.d.chk{background:radial-gradient(circle,var(--chk) 0,rgba(200,30,40,.35) 55%,transparent 75%),var(--sq-d)}
+.sq .p{position:relative;z-index:1;pointer-events:none}
+.p.w,.p.b{display:inline-block;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;transform:translateY(-3%)}
+.p.w{background-image:radial-gradient(circle at 35% 25%,#ffffff 0,#f3f0ea 30%,#c9c4bb 70%,#9a958d 100%);filter:drop-shadow(0 0 .6px #111) drop-shadow(0 0 .6px #111) drop-shadow(.08em .1em .06em rgba(0,0,0,.55))}
+.p.b{background-image:radial-gradient(circle at 35% 25%,#8a8a8a 0,#3a3a3a 35%,#111 70%,#000 100%);filter:drop-shadow(0 0 .7px #e8e8e8) drop-shadow(0 0 .5px #e8e8e8) drop-shadow(.08em .1em .06em rgba(0,0,0,.6))}
+.sq .dot{position:absolute;z-index:2;width:30%;height:30%;border-radius:50%;background:rgba(30,20,10,.32)}
+.sq .ring{position:absolute;z-index:2;inset:6%;border-radius:50%;border:.9cqi solid rgba(30,20,10,.35)}
+.sq .co{position:absolute;z-index:2;font:600 2.3cqi/1 "Source Sans 3",sans-serif;opacity:.8}
+.sq .co.f{right:4%;bottom:4%}.sq .co.r{left:4%;top:4%}
+.sq.d .co{color:var(--sq-l)}.sq:not(.d) .co{color:var(--sq-d)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}
+.ctrl button{min-width:44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card+.card{margin-top:16px}
+.status{font-size:19px;font-weight:600}
+.status small{display:block;font-weight:400;color:var(--mute);font-size:15px;margin-top:4px}
+.banner{display:none;position:sticky;top:0;z-index:30;background:var(--acc);color:#fff;padding:12px 16px;border-radius:0 0 12px 12px;font-weight:600;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.banner.on{display:block;animation:drop .35s ease-out}
+@keyframes drop{from{transform:translateY(-100%)}}
+@media(prefers-reduced-motion:reduce){.banner.on,.plabel.turn .n::before{animation:none}}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+.moves{max-height:340px;overflow:auto}
+.mv{cursor:pointer;border-radius:6px;padding:1px 4px;white-space:nowrap}
+.mv:hover{background:var(--acc-bg)}.mv.cur{background:var(--acc);color:#fff}
+.tm{color:var(--mute);font-size:13px;margin-left:4px;white-space:nowrap}
+.q{font-weight:700;color:var(--acc)}.q.good{color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.muted{color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:640px){.stats{grid-template-columns:minmax(0,1fr)}}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+.kv b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font:600 clamp(30px,5vw,44px)/1 Oswald,sans-serif}
+.bar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line);margin:10px 0}
+.bar span{display:block;height:100%}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(10,6,4,.6);display:none;place-items:center;padding:16px}
+.overlay.on{display:grid}
+.dlg{background:var(--card);color:var(--ink);border-radius:16px;padding:24px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.dlg h2{font-size:32px}
+.dlg .row{justify-content:center;margin-top:16px}
+.promo{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.promo button{font-size:44px;width:70px;height:70px;padding:0;font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols 2",serif}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.who button{min-height:90px;font:600 22px Oswald,sans-serif}
+.game{border-top:1px solid var(--line);padding:12px 0}
+.game summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;list-style:none;min-height:44px}
+.game summary::-webkit-details-marker{display:none}
+.res{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.small{font-size:14px}
+.splash{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 40%,#2a0d0f 0,#0b0b0c 70%);color:#fff;text-align:center}
+.splash[hidden]{display:none}
+.splash img{width:min(62vw,300px);height:auto;filter:drop-shadow(0 12px 30px rgba(200,32,42,.45))}
+.splash h2{font-size:clamp(30px,6vw,46px);margin:18px 0 6px}
+.splash p{color:#cfcfcf;margin:0 0 20px}
+.splash .pri{font-size:20px;padding:12px 40px}
+.splash .lnk{background:none;border:0;color:#cfcfcf;text-decoration:underline;margin-top:10px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){table{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="splash" id="splash"><div><img src="logo.png" alt="Stemma Mossa Napoletana"><h2>Mossa Napoletana</h2><p>Santo C. contro Alessio C.</p><button type="button" class="pri" id="enterB">Entra</button><br><button type="button" class="lnk" id="splashMute">Silenzia l'app</button></div></div>
+<div class="banner" id="banner" role="status" aria-live="polite"></div>
+<div class="wrap">
+ <header class="top">
+  <div class="brand"><img src="logo.png" alt="Stemma Mossa Napoletana"><div>
+   <h1>Mossa Napoletana</h1>
+   <div class="sub"><b>Santo C.</b> contro <b>Alessio C.</b>, scacchi a distanza</div>
+   <div class="sub" id="sub">Caricamento della partita…</div>
+  </div></div>
+  <div class="row">
+   <span class="chip" id="meChip" hidden></span>
+   <button id="instBtn" type="button" hidden>Installa l'app</button>
+   <button id="sndBtn" type="button" aria-pressed="false">Silenzia l'app</button>
+  </div>
+ </header>
+ <nav class="tabs" role="tablist">
+  <button role="tab" data-tab="partita" aria-selected="true">Partita</button>
+  <button role="tab" data-tab="storico" aria-selected="false">Storico partite</button>
+  <button role="tab" data-tab="stat" aria-selected="false">Statistiche</button>
+  <button role="tab" data-tab="migliori" aria-selected="false">Migliori mosse</button>
+ </nav>
+
+ <section id="t-partita">
+  <div class="grid">
+   <div class="board-wrap">
+    <div class="plabel" id="plTop"></div>
+    <div class="frame"><div class="board" id="board" aria-label="Scacchiera"></div></div>
+    <div class="plabel" id="plBot"></div>
+    <div class="ctrl">
+     <button type="button" id="bFirst" aria-label="Prima mossa">⏮</button>
+     <button type="button" id="bPrev" aria-label="Mossa precedente">◀</button>
+     <button type="button" id="bNext" aria-label="Mossa successiva">▶</button>
+     <button type="button" id="bLive" aria-label="Posizione attuale">⏭</button>
+     <button type="button" id="bFlip">Gira scacchiera</button>
+    </div>
+   </div>
+   <div>
+    <div class="card">
+     <div class="status" id="status">—</div>
+     <div class="row" id="actions" style="margin-top:14px"></div>
+    </div>
+    <div class="card" id="newCard" hidden>
+     <h2>Nuova partita</h2>
+     <p class="muted small" style="margin-top:0">Scegliete chi gioca con il Bianco. Il Bianco muove per primo.</p>
+     <div class="row">
+      <button type="button" class="pri" data-new="santo">Santo C. con il Bianco</button>
+      <button type="button" class="pri" data-new="alessio">Alessio C. con il Bianco</button>
+      <button type="button" data-new="caso">Sorteggio</button>
+     </div>
+    </div>
+    <div class="card">
+     <h2>Formulario</h2>
+     <div class="moves" id="moves"><p class="muted">Nessuna mossa ancora.</p></div>
+     <p class="note">Tra parentesi il tempo di risposta. Simboli: !! mossa brillante, ! ottima, ?! imprecisione, ? errore, ?? grave errore (secondo il motore interno).</p>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <section id="t-storico" hidden>
+  <h2>Storico partite</h2>
+  <div id="storico"><p class="muted">Nessuna partita conclusa.</p></div>
+ </section>
+
+ <section id="t-stat" hidden>
+  <h2>Statistiche</h2>
+  <div id="stat"></div>
+ </section>
+
+ <section id="t-migliori" hidden>
+  <h2>Migliori mosse</h2>
+  <p class="muted" style="margin-top:-4px">Le mosse più forti di ciascun giocatore: scacchi matti e mosse che il motore interno giudica le migliori della posizione, ordinate per il vantaggio guadagnato.</p>
+  <div id="migliori"></div>
+ </section>
+</div>
+
+<div class="overlay" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="motore.js"></script>
+<script>
+{
+const S = window.Scacchi;
+const NAMES = { santo: 'Santo C.', alessio: 'Alessio C.' };
+const other = p => p === 'santo' ? 'alessio' : 'santo';
+const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+const IT = { K: 'R', Q: 'D', R: 'T', B: 'A', N: 'C', P: '' };
+const WHY = { matto: 'scacco matto', stallo: 'stallo', materiale: 'materiale insufficiente', '50mosse': 'regola delle 50 mosse', ripetizione: 'triplice ripetizione', abbandono: 'abbandono', accordo: 'accordo tra i giocatori' };
+const QL = { M: 'Scacco matto', O: 'Ottima', B: 'Buona', I: 'Imprecisione', E: 'Errore', G: 'Grave errore', F: 'Forzata' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sanIt = s => s.replace(/^([KQRBN])/, m => IT[m]).replace(/=([QRBN])/, (m, p) => '=' + IT[p]);
+const ls = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} } };
+
+function fmtMs(ms) {
+  if (ms == null || !isFinite(ms)) return '—';
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return s + ' s';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+  const h = Math.floor(m / 60);
+  if (h < 48) return h + ' h ' + (m % 60) + ' min';
+  return Math.floor(h / 24) + ' g ' + (h % 24) + ' h';
+}
+const fmtDate = t => t ? new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+function qSym(m) {
+  if (m.q === 'M') return '';
+  if (m.q === 'O' && m.g >= 200) return '!!';
+  if (m.q === 'O' && m.g >= 60) return '!';
+  return { I: '?!', E: '?', G: '??' }[m.q] || '';
+}
+
+/* ---------------- Suoni (sintetizzati) ---------------- */
+let AC = null, soundOn = ls.get('sc_snd') !== '0';
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)() } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); return AC; }
+document.addEventListener('pointerdown', ac, { passive: true });
+function tone(f, at, dur, type = 'sine', vol = .25) {
+  const a = ac(); if (!a) return; const t = a.currentTime + at;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+}
+function knock(at, freq = 900, vol = .6, dur = .07) {
+  const a = ac(); if (!a) return; const t = a.currentTime + at;
+  const len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 3; g.gain.value = vol;
+  src.connect(bp).connect(g).connect(a.destination); src.start(t);
+  tone(freq / 4, at, dur * 1.6, 'sine', vol * .35);
+}
+const SND = {
+  mossa: () => knock(0, 850),
+  cattura: () => { knock(0, 1300, .8, .05); knock(.05, 520, .9, .09) },
+  arrocco: () => { knock(0, 820); knock(.14, 700) },
+  scacco: () => { knock(0, 900); tone(988, .05, .18, 'triangle', .22); tone(740, .22, .25, 'triangle', .22) },
+  promozione: () => { knock(0, 900); [523, 659, 784, 1047].forEach((f, i) => tone(f, .06 + i * .09, .3, 'triangle', .18)) },
+  matto: () => { [392, 523, 659, 784].forEach((f, i) => tone(f, i * .16, .5, 'sawtooth', .09)); [523, 659, 784, 1047].forEach(f => tone(f, .7, 1.4, 'triangle', .1)) },
+  patta: () => { tone(554, 0, .5, 'sine', .18); tone(440, .35, .8, 'sine', .18) },
+  turno: () => { tone(1319, 0, .9, 'sine', .16); tone(1760, .12, 1.1, 'sine', .12) },
+  tarantella: () => {
+    const e = .125, A = 220;
+    const f = n => A * Math.pow(2, n / 12);
+    // melodia tradizionale in stile tarantella (6/8, la minore): semitoni rispetto a La4
+    const mel = [0,0,0,3,2,0, -1,-1,-1,2,0,-1, 0,0,0,3,2,0, 7,5,3,2,3,2, 0];
+    mel.forEach((n, i) => tone(f(n + 12), i * e, i === mel.length - 1 ? .6 : e * .95, 'square', .07));
+    mel.forEach((n, i) => tone(f(n + 24), i * e, i === mel.length - 1 ? .6 : e * .9, 'triangle', .05));
+    for (let b = 0; b < 9; b++) { const chord = (b % 4 === 1) ? -1 : 0; tone(f((b % 2 ? 7 : 0) + (chord ? -5 : 0) - 12), b * 3 * e, e * 2.5, 'triangle', .16); knock(b * 3 * e, 4200, .25, .05); knock(b * 3 * e + 2 * e, 5200, .14, .04) }
+  },
+  inizio: () => { tone(523, 0, .25, 'triangle', .18); tone(784, .18, .45, 'triangle', .18) },
+};
+function play(name) { if (soundOn && SND[name]) try { SND[name]() } catch (e) {} }
+function moveSound(h, sanStr) {
+  if (sanStr.includes('#')) return 'matto';
+  if (sanStr.includes('+')) return 'scacco';
+  if (h.m.promo) return 'promozione';
+  if (h.m.castle) return 'arrocco';
+  if (h.m.cap) return 'cattura';
+  return 'mossa';
+}
+function renderSnd() { $('sndBtn').textContent = soundOn ? 'Silenzia l\'app' : 'Riattiva i suoni'; $('sndBtn').setAttribute('aria-pressed', !soundOn); $('splashMute').textContent = soundOn ? 'Silenzia l\'app' : 'Suoni disattivati: tocca per riattivarli' }
+$('splashMute').onclick = () => { soundOn = !soundOn; ls.set('sc_snd', soundOn ? '1' : '0'); renderSnd() };
+$('enterB').onclick = () => { ac(); play('tarantella'); $('splash').hidden = true; st.entered = true; if (st.pendingWho) { st.pendingWho = false; askWho() } };
+$('sndBtn').onclick = () => { soundOn = !soundOn; ls.set('sc_snd', soundOn ? '1' : '0'); renderSnd(); if (soundOn) play('mossa') };
+renderSnd();
+
+/* ---------------- Stato ---------------- */
+const st = { db: null, uid: null, me: ls.get('sc_me') || null, map: {}, p: null, g: null, storico: [], view: null, sel: null, flip: false, tab: 'partita', canWrite: true, busy: false, loaded: false, review: null };
+// st.p = documento partita; st.g = replay della partita; st.view = indice mossa visualizzato (null = dal vivo); st.review = partita dello storico in revisione
+
+function colorOf(p, part = st.p) { if (!part) return null; return part.bianco === p ? 'w' : 'b' }
+function playerOf(c, part = st.p) { return c === 'w' ? part.bianco : other(part.bianco) }
+function curGame() { return st.review || st.p }
+function curReplay() { return st.review ? st.review._g : st.g }
+
+/* ---------------- Scacchiera ---------------- */
+const boardEl = $('board');
+function renderBoard() {
+  const part = curGame(), g = curReplay();
+  let s = S.initial(), last = null;
+  const live = st.view == null && !st.review;
+  if (g) {
+    const n = st.view == null ? g.hist.length : st.view;
+    s = n === g.hist.length ? g.s : g.hist[n].before;
+    if (n > 0) last = g.hist[n - 1].m;
+  }
+  const myCol = st.me && part ? colorOf(st.me, part) : 'w';
+  const bottom = st.flip ? (myCol === 'w' ? 'b' : 'w') : myCol;
+  const chkSq = S.inCheck(s) ? s.b.indexOf(s.turn + 'K') : -1;
+  const targets = new Map();
+  if (st.sel != null && live) for (const m of S.legal(s)) if (m.from === st.sel) targets.set(m.to, m);
+  let h = '';
+  for (let k = 0; k < 64; k++) {
+    const i = bottom === 'w' ? k : 63 - k;
+    const r = i >> 3, c = i & 7, dark = (r + c) & 1, p = s.b[i];
+    const cls = ['sq', dark ? 'd' : '', last && (last.from === i || last.to === i) ? 'last' : '', st.sel === i ? 'sel' : '', chkSq === i ? 'chk' : ''].join(' ');
+    let inner = p ? `<span class="p ${p[0]}">${GLYPH[p[1]]}︎</span>` : '';
+    if (targets.has(i)) inner += p || targets.get(i).epc ? '<span class="ring"></span>' : '<span class="dot"></span>';
+    if (k % 8 === 0) inner += `<span class="co r">${8 - r}</span>`;
+    if (k >= 56) inner += `<span class="co f">${'abcdefgh'[c]}</span>`;
+    const lbl = S.sqName(i) + (p ? ' ' + ({ w: 'bianco', b: 'nero' }[p[0]]) + ' ' + { K: 're', Q: 'donna', R: 'torre', B: 'alfiere', N: 'cavallo', P: 'pedone' }[p[1]] : '');
+    h += `<button type="button" class="${cls}" data-i="${i}" aria-label="${lbl}">${inner}</button>`;
+  }
+  boardEl.innerHTML = h;
+  // etichette giocatori
+  const lab = (col) => {
+    if (!part) return `<span class="n">${col === 'w' ? 'Bianco' : 'Nero'}</span>`;
+    const who = playerOf(col, part), turn = live && part.stato === 'in_corso' && s.turn === col;
+    return `<span class="n">${esc(NAMES[who])} · ${col === 'w' ? 'Bianco' : 'Nero'}${st.me === who ? ' (tu)' : ''}</span><span class="t" data-clock="${turn ? 1 : 0}"></span>`;
+  };
+  const top = bottom === 'w' ? 'b' : 'w';
+  $('plTop').innerHTML = lab(top); $('plBot').innerHTML = lab(bottom);
+  $('plTop').classList.toggle('turn', !!(part && live && part.stato === 'in_corso' && s.turn === top));
+  $('plBot').classList.toggle('turn', !!(part && live && part.stato === 'in_corso' && s.turn === bottom));
+  tick();
+}
+function tick() {
+  const part = st.p;
+  document.querySelectorAll('[data-clock="1"]').forEach(el => {
+    if (!part || part.stato !== 'in_corso') { el.textContent = ''; return }
+    const mv = part.mosse || [], since = mv.length ? mv[mv.length - 1].at : part.inizio;
+    el.textContent = 'pensa da ' + fmtMs(Date.now() - since);
+  });
+}
+setInterval(tick, 1000);
+
+boardEl.addEventListener('click', e => {
+  const b = e.target.closest('.sq'); if (!b) return;
+  const i = +b.dataset.i;
+  if (!st.p || st.p.stato !== 'in_corso' || st.review || st.view != null) return;
+  if (!st.me) { askWho(); return }
+  const s = st.g.s, myCol = colorOf(st.me);
+  if (s.turn !== myCol) { flash('Non è il tuo turno: aspetta la mossa di ' + NAMES[other(st.me)] + '.'); return }
+  if (st.sel != null) {
+    const ms = S.legal(s).filter(m => m.from === st.sel && m.to === i);
+    if (ms.length) { if (ms[0].promo) askPromo(ms, myCol); else doMove(ms[0]); return }
+  }
+  st.sel = s.b[i] && s.b[i][0] === myCol ? (st.sel === i ? null : i) : null;
+  renderBoard();
+});
+
+function askPromo(ms, col) {
+  openDlg(`<h2>Promozione</h2><p>Scegli il pezzo per il tuo pedone.</p><div class="promo">${'QRBN'.split('').map(p => `<button type="button" data-pr="${p}" aria-label="${{ Q: 'Donna', R: 'Torre', B: 'Alfiere', N: 'Cavallo' }[p]}"><span class="p ${col}">${GLYPH[p]}︎</span></button>`).join('')}</div><div class="row"><button type="button" data-close>Annulla</button></div>`);
+  $('dlg').querySelectorAll('[data-pr]').forEach(b => b.onclick = () => { closeDlg(); doMove(ms.find(m => m.promo === b.dataset.pr)) });
+}
+
+/* ---------------- Mosse e scritture ---------------- */
+async function save(doc) {
+  if (!st.db) return false;
+  try { await st.db.doc('scacchi/partita').set(doc); return true }
+  catch (e) {
+    if (e && (e.code === 'permission-denied' || e.code === 'invalid_argument')) flash('Il database ha rifiutato la mossa: controlla le regole di Firebase.')
+    else flash('Salvataggio non riuscito, riprova tra poco.');
+    return false;
+  }
+}
+async function archive(doc) {
+  if (!st.db) return;
+  const nero = other(doc.bianco);
+  const rec = { id: doc.id, bianco: doc.bianco, nero, inizio: doc.inizio, fine: doc.fine, r: doc.esito.r, why: doc.esito.why, vincitore: doc.esito.vincitore || null, mosse: doc.mosse };
+  try { await st.db.collection('storico').doc(doc.id).set(rec) } catch (e) { flash('Non sono riuscito ad archiviare la partita.') }
+}
+async function doMove(m) {
+  if (st.busy) return; st.busy = true; st.sel = null;
+  const part = st.p, s = st.g.s;
+  const mv = part.mosse || [], prevAt = mv.length ? mv[mv.length - 1].at : part.inizio, now = Date.now();
+  let an = { q: 'B', gain: 0, best: '' };
+  try { an = S.analyse(s, m, 2) } catch (e) {}
+  const rec = { u: S.uci(m), ms: now - prevAt, at: now, q: an.q, g: an.gain, best: an.best || '' };
+  const doc = JSON.parse(JSON.stringify(part));
+  doc.mosse = mv.concat([rec]); doc.patta = null;
+  const g = S.replay(doc.mosse.map(x => x.u));
+  const out = S.outcome(g.s, g.keys);
+  if (out) {
+    doc.stato = 'finita'; doc.fine = now;
+    doc.esito = { r: out.r, why: out.why, vincitore: out.r === '1-0' ? doc.bianco : out.r === '0-1' ? other(doc.bianco) : null };
+  }
+  applyDoc(doc, true);
+  const ok = await save(doc);
+  if (ok && out) await archive(doc);
+  st.busy = false;
+}
+async function endGame(why, vincitore) {
+  const doc = JSON.parse(JSON.stringify(st.p));
+  doc.stato = 'finita'; doc.fine = Date.now(); doc.patta = null;
+  doc.esito = { r: vincitore ? (vincitore === doc.bianco ? '1-0' : '0-1') : '½-½', why, vincitore: vincitore || null };
+  applyDoc(doc, true);
+  if (await save(doc)) await archive(doc);
+}
+async function newGame(who) {
+  if (who === 'caso') who = Math.random() < .5 ? 'santo' : 'alessio';
+  const doc = { id: 'p' + Date.now().toString(36), bianco: who, inizio: Date.now(), mosse: [], stato: 'in_corso', patta: null, esito: null, fine: null };
+  st.view = null; st.review = null;
+  applyDoc(doc, true);
+  if (await save(doc)) play('inizio');
+}
+
+/* ---------------- Ricezione dei dati ---------------- */
+let prevDoc = null;
+function applyDoc(doc, local) {
+  const before = prevDoc;
+  st.p = doc && doc.mosse ? doc : null;
+  st.g = st.p ? S.replay(st.p.mosse.map(x => x.u)) : null;
+  prevDoc = st.p;
+  if (st.p && before && before.id === st.p.id) {
+    const nb = (before.mosse || []).length, na = st.p.mosse.length;
+    if (na > nb) {
+      const h = st.g.hist[na - 1];
+      play(moveSound(h, h.san));
+      const moverCol = h.before.turn, mover = playerOf(moverCol);
+      if (!local && st.me && mover !== st.me && st.p.stato === 'in_corso') notifyTurn(mover, h.san);
+      if (st.view != null) st.view = null;
+    }
+    if (before.stato === 'in_corso' && st.p.stato === 'finita') gameOver(st.p);
+    if (!local && st.p.patta && st.p.patta !== st.me && st.me && before.patta !== st.p.patta) { play('turno'); flash(NAMES[st.p.patta] + ' propone la patta.') }
+  } else if (st.p && before && before.id !== st.p.id && !local) {
+    play('inizio'); flash('Nuova partita: ' + NAMES[st.p.bianco] + ' gioca con il Bianco.');
+    if (st.me === st.p.bianco) setTimeout(() => notifyTurn(null), 600);
+  } else if (st.p && !before && st.p.stato === 'finita' && st.p.fine && ls.get('sc_ack') !== st.p.id && Date.now() - st.p.fine < 864e5) {
+    gameOver(st.p);
+  }
+  render();
+}
+function gameOver(p) {
+  ls.set('sc_ack', p.id);
+  const e = p.esito || {};
+  if (e.why === 'matto') {
+    play('matto');
+    openDlg(`<h2>Scacco matto!</h2><p style="font-size:20px">Vince <b>${esc(NAMES[e.vincitore])}</b> con il ${e.vincitore === p.bianco ? 'Bianco' : 'Nero'}.</p><p class="muted">${esc(st.me === e.vincitore ? 'Complimenti!' : st.me ? 'Sarà per la prossima.' : '')}</p><div class="row"><button type="button" class="pri" data-close>Chiudi</button></div>`);
+  } else {
+    play(e.vincitore ? 'matto' : 'patta');
+    const t = e.vincitore ? `Vince ${esc(NAMES[e.vincitore])}` : 'Patta';
+    openDlg(`<h2>${t}</h2><p>Partita terminata per ${esc(WHY[e.why] || e.why)}.</p><div class="row"><button type="button" class="pri" data-close>Chiudi</button></div>`);
+  }
+  sysNotify(e.why === 'matto' ? 'Scacco matto!' : 'Partita terminata', e.vincitore ? 'Vince ' + NAMES[e.vincitore] : 'Patta');
+}
+
+/* ---------------- Avvisi ---------------- */
+let flashT = null, baseTitle = document.title, titleT = null;
+function flash(msg) {
+  const b = $('banner'); b.textContent = msg; b.classList.add('on');
+  clearTimeout(flashT); flashT = setTimeout(() => b.classList.remove('on'), 7000);
+}
+function notifyTurn(mover, san) {
+  const msg = mover ? `${NAMES[mover]} ha giocato ${sanIt(san)}. Tocca a te!` : 'Tocca a te: muovi per primo con il Bianco.';
+  setTimeout(() => play('turno'), 450);
+  flash(msg);
+  try { navigator.vibrate && navigator.vibrate([180, 90, 180]) } catch (e) {}
+  if (document.hidden) {
+    clearInterval(titleT); let on = false;
+    titleT = setInterval(() => { document.title = (on = !on) ? '♟ Tocca a te!' : baseTitle }, 1000);
+  }
+  sysNotify('Tocca a te!', msg);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(titleT); document.title = baseTitle } });
+function sysNotify(title, body) {
+  try {
+    if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'mossa', renotify: true })).catch(() => {});
+    else new Notification(title, { body, icon: 'icon-192.png' });
+  } catch (e) {}
+}
+
+/* ---------------- Finestre di dialogo ---------------- */
+function openDlg(html) { $('dlg').innerHTML = html; $('ov').classList.add('on'); $('dlg').querySelectorAll('[data-close]').forEach(b => b.onclick = closeDlg); const f = $('dlg').querySelector('button'); f && f.focus() }
+function closeDlg() { $('ov').classList.remove('on') }
+$('ov').addEventListener('click', e => { if (e.target === $('ov')) closeDlg() });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeDlg();
+  if ($('ov').classList.contains('on') || st.tab !== 'partita') return;
+  if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1);
+});
+function confirmDlg(title, text, okLabel, fn) {
+  openDlg(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="row"><button type="button" data-close>Annulla</button><button type="button" class="pri" id="okB">${esc(okLabel)}</button></div>`);
+  $('okB').onclick = () => { closeDlg(); fn() };
+}
+function askWho() {
+  openDlg(`<h2>Chi sei?</h2><p>Scegli il tuo nome. Questo dispositivo se lo ricorderà.</p><div class="who"><button type="button" data-who="santo">Santo C.</button><button type="button" data-who="alessio">Alessio C.</button></div><div class="row"><button type="button" data-who="">Guardo soltanto</button></div>`);
+  $('dlg').querySelectorAll('[data-who]').forEach(b => b.onclick = async () => {
+    const w = b.dataset.who || null; closeDlg();
+    st.me = w; ls.set('sc_me', w || 'spettatore');
+    if (w && st.db && st.uid && st.map[w] !== st.uid) {
+      const map = Object.assign({}, st.map); for (const k in map) if (map[k] === st.uid) delete map[k]; map[w] = st.uid;
+      try { await st.db.doc('scacchi/giocatori').set(map); st.map = map } catch (e) {}
+    }
+    if (w && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission().catch(() => {}) } catch (e) {} }
+    render();
+  });
+}
+
+/* ---------------- Navigazione mosse ---------------- */
+function step(d) {
+  const g = curReplay(); if (!g) return;
+  const n = g.hist.length; let v = st.view == null ? n : st.view;
+  v = Math.max(0, Math.min(n, v + d));
+  st.view = v === n && !st.review ? null : v; st.sel = null; render();
+}
+$('bPrev').onclick = () => step(-1); $('bNext').onclick = () => step(1);
+$('bFirst').onclick = () => { st.view = 0; st.sel = null; render() };
+$('bLive').onclick = () => { st.view = null; st.review = null; st.sel = null; render() };
+$('bFlip').onclick = () => { st.flip = !st.flip; renderBoard() };
+document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => {
+  if (!st.me) { askWho(); return }
+  const w = b.dataset.new;
+  confirmDlg('Nuova partita', w === 'caso' ? 'Il colore sarà sorteggiato.' : NAMES[w] + ' giocherà con il Bianco, ' + NAMES[other(w)] + ' con il Nero.', 'Inizia', () => newGame(w));
+});
+
+/* ---------------- Render ---------------- */
+function render() {
+  $('meChip').hidden = !st.me; if (st.me) $('meChip').textContent = 'Sei ' + NAMES[st.me];
+  renderBoard(); renderStatus(); renderMoves(); renderStorico(); renderStat(); renderBest();
+}
+function renderStatus() {
+  const p = st.p, act = $('actions'); act.innerHTML = '';
+  const sub = $('sub');
+  if (!st.loaded) { $('status').innerHTML = 'Caricamento…'; return }
+  if (st.review) {
+    const r = st.review;
+    $('status').innerHTML = `Stai rivedendo la partita del ${esc(fmtDate(r.inizio))}<small>${esc(NAMES[r.bianco])} (Bianco) contro ${esc(NAMES[r.nero])} (Nero) · ${esc(r.r)} per ${esc(WHY[r.why] || r.why)}</small>`;
+    act.innerHTML = '<button type="button" class="pri" id="backLive">Torna alla partita in corso</button>';
+    $('backLive').onclick = () => { st.review = null; st.view = null; render() };
+    $('newCard').hidden = true; return;
+  }
+  const inGame = p && p.stato === 'in_corso';
+  $('newCard').hidden = inGame || !st.db;
+  if (!p) { $('status').innerHTML = 'Nessuna partita in corso<small>Scegliete i colori qui sotto per cominciare.</small>'; sub.textContent = 'Nessuna partita in corso.'; return }
+  const s = st.g.s, toMove = playerOf(s.turn);
+  if (inGame) {
+    const chk = S.inCheck(s) ? ' · Scacco!' : '';
+    const n = p.mosse.length;
+    $('status').innerHTML = (st.me === toMove ? 'Tocca a te' : `Tocca a ${esc(NAMES[toMove])}`) + esc(chk) + `<small>Mossa ${s.full} · ${s.turn === 'w' ? 'muove il Bianco' : 'muove il Nero'}${n ? '' : ' · partita appena iniziata'}</small>`;
+    sub.textContent = `Partita iniziata il ${fmtDate(p.inizio)} · ${NAMES[p.bianco]} con il Bianco, ${NAMES[other(p.bianco)]} con il Nero.`;
+    if (st.me && st.canWrite) {
+      if (p.patta && p.patta !== st.me) {
+        act.innerHTML = `<span style="align-self:center">${esc(NAMES[p.patta])} propone la patta.</span><button type="button" class="pri" id="accP">Accetta la patta</button><button type="button" id="rifP">Rifiuta</button>`;
+        $('accP').onclick = () => endGame('accordo', null);
+        $('rifP').onclick = async () => { const d = JSON.parse(JSON.stringify(p)); d.patta = null; applyDoc(d, true); await save(d) };
+      } else if (p.patta === st.me) {
+        act.innerHTML = '<span class="muted" style="align-self:center">Hai proposto la patta: in attesa di risposta.</span>';
+      } else if (n >= 2) {
+        act.innerHTML = '<button type="button" id="propP">Proponi la patta</button>';
+        $('propP').onclick = () => confirmDlg('Proporre la patta?', NAMES[other(st.me)] + ' potrà accettare o rifiutare.', 'Proponi', async () => { const d = JSON.parse(JSON.stringify(st.p)); d.patta = st.me; applyDoc(d, true); await save(d) });
+      }
+      const ab = document.createElement('button'); ab.type = 'button'; ab.textContent = 'Abbandona';
+      ab.onclick = () => confirmDlg('Abbandonare la partita?', 'La vittoria andrà a ' + NAMES[other(st.me)] + '.', 'Abbandona', () => endGame('abbandono', other(st.me)));
+      act.appendChild(ab);
+    }
+    if (!st.me) { act.innerHTML = '<button type="button" class="pri" id="whoB">Dimmi chi sei per giocare</button>'; $('whoB').onclick = askWho }
+  } else {
+    const e = p.esito || {};
+    $('status').innerHTML = (e.vincitore ? `Ha vinto ${esc(NAMES[e.vincitore])}` : 'Partita patta') + `<small>${esc(e.r || '')} per ${esc(WHY[e.why] || e.why || '')} · ${esc(fmtDate(p.fine))}</small>`;
+    sub.textContent = 'Ultima partita conclusa. Iniziatene una nuova quando volete.';
+  }
+  if (st.view != null) $('status').insertAdjacentHTML('beforeend', `<small>Stai guardando la posizione dopo la mossa ${st.view} di ${st.g.hist.length}. Premi ⏭ per tornare alla posizione attuale.</small>`);
+}
+function movesTable(part, g, clickable) {
+  if (!g || !g.hist.length) return '<p class="muted">Nessuna mossa ancora.</p>';
+  const mv = part.mosse; let rows = '';
+  const curN = st.view == null ? g.hist.length : st.view;
+  for (let i = 0; i < g.hist.length; i += 2) {
+    const cell = j => {
+      if (j >= g.hist.length) return '<td></td>';
+      const m = mv[j], sy = qSym(m), title = QL[m.q] ? QL[m.q] + (m.best && m.q !== 'O' && m.q !== 'M' && m.q !== 'F' ? ' · il motore preferiva ' + sanIt(m.best) : '') : '';
+      return `<td><span class="mv${clickable && curN === j + 1 ? ' cur' : ''}" data-j="${j + 1}" title="${esc(title)}">${esc(sanIt(g.hist[j].san))}${sy ? `<span class="q${sy.includes('!') && !sy.includes('?') ? ' good' : ''}">${sy}</span>` : ''}</span><span class="tm">(${esc(fmtMs(m.ms))})</span></td>`;
+    };
+    rows += `<tr><td class="muted">${i / 2 + 1}.</td>${cell(i)}${cell(i + 1)}</tr>`;
+  }
+  return `<table><thead><tr><th>N.</th><th>Bianco · ${esc(NAMES[part.bianco])}</th><th>Nero · ${esc(NAMES[other(part.bianco)])}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function renderMoves() {
+  const el = $('moves'), part = curGame();
+  el.innerHTML = part ? movesTable(part, curReplay(), true) : '<p class="muted">Nessuna mossa ancora.</p>';
+  el.querySelectorAll('.mv').forEach(x => x.onclick = () => { const j = +x.dataset.j, g = curReplay(); st.view = (j === g.hist.length && !st.review) ? null : j; st.sel = null; render() });
+  const cur = el.querySelector('.mv.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+}
+function renderStorico() {
+  const el = $('storico');
+  if (!st.storico.length) { el.innerHTML = '<p class="muted">Nessuna partita conclusa finora. Le partite finite compariranno qui.</p>'; return }
+  el.innerHTML = st.storico.map((r, k) => `<details class="game"><summary><span class="res">${esc(r.r)}</span><span><b>${esc(NAMES[r.bianco])}</b> (Bianco) contro <b>${esc(NAMES[r.nero])}</b> (Nero)</span><span class="muted small">${esc(fmtDate(r.fine))} · ${(r.mosse || []).length} mezze mosse · ${esc(WHY[r.why] || r.why)}${r.vincitore ? ' · vince ' + esc(NAMES[r.vincitore]) : ''}</span></summary><div style="padding:8px 0"><button type="button" data-rev="${k}">Rivedi sulla scacchiera</button><div class="moves" style="margin-top:10px">${movesTable(r, S.replay((r.mosse || []).map(x => x.u)), false)}</div></div></details>`).join('');
+  el.querySelectorAll('[data-rev]').forEach(b => b.onclick = () => {
+    const r = st.storico[+b.dataset.rev];
+    st.review = Object.assign({}, r, { _g: S.replay((r.mosse || []).map(x => x.u)) }); st.view = 0; st.sel = null; setTab('partita'); render();
+  });
+}
+function allGames() { return st.storico.map(r => ({ ...r, finita: true })) }
+function playerStats(p) {
+  const o = { tot: 0, w: 0, b: 0, vinte: 0, perse: 0, patte: 0, vw: 0, vb: 0, times: [], ott: 0, nm: 0, err: 0 };
+  const games = allGames();
+  if (st.p && st.p.stato === 'in_corso') games.push({ ...st.p, nero: other(st.p.bianco), finita: false });
+  for (const g of games) {
+    const col = g.bianco === p ? 'w' : 'b';
+    if (g.finita) {
+      o.tot++; o[col]++;
+      if (g.vincitore === p) { o.vinte++; o['v' + col]++ } else if (g.vincitore) o.perse++; else o.patte++;
+    }
+    (g.mosse || []).forEach((m, i) => {
+      if ((i % 2 === 0) !== (col === 'w')) return;
+      o.times.push(m.ms); o.nm++;
+      if (m.q === 'O' || m.q === 'M') o.ott++;
+      if (m.q === 'E' || m.q === 'G') o.err++;
+    });
+  }
+  return o;
+}
+function renderStat() {
+  const el = $('stat'), A = playerStats('santo'), B = playerStats('alessio');
+  const tot = A.tot, pat = A.patte;
+  const pct = x => tot ? (x / tot * 100) : 0;
+  const card = (p, o) => {
+    const avg = o.times.length ? o.times.reduce((a, b) => a + b, 0) / o.times.length : null;
+    const med = o.times.length ? o.times.slice().sort((a, b) => a - b)[Math.floor(o.times.length / 2)] : null;
+    return `<div class="card"><h3 style="font-size:24px">${NAMES[p]}</h3><div class="big" style="margin:10px 0 4px">${o.vinte}<span class="muted" style="font-size:18px"> vittorie</span></div>
+    <div class="kv" style="margin-top:12px"><span>Partite giocate</span><b>${o.tot}</b><span>Con il Bianco</span><b>${o.w}</b><span>Con il Nero</span><b>${o.b}</b>
+    <span>Vittorie con il Bianco</span><b>${o.vw}</b><span>Vittorie con il Nero</span><b>${o.vb}</b><span>Sconfitte</span><b>${o.perse}</b><span>Patte</span><b>${o.patte}</b>
+    <span>Mosse giocate</span><b>${o.nm}</b><span>Tempo medio di risposta</span><b>${fmtMs(avg)}</b><span>Tempo mediano di risposta</span><b>${fmtMs(med)}</b>
+    <span>Risposta più rapida</span><b>${fmtMs(o.times.length ? Math.min(...o.times) : null)}</b><span>Risposta più lenta</span><b>${fmtMs(o.times.length ? Math.max(...o.times) : null)}</b>
+    <span>Mosse ottime</span><b>${o.nm ? Math.round(o.ott / o.nm * 100) + '%' : '—'}</b><span>Errori</span><b>${o.err}</b></div></div>`;
+  };
+  el.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><b>Santo C. ${A.vinte}</b><span class="muted">Patte ${pat}</span><b>${B.vinte} Alessio C.</b></div>
+   <div class="bar" role="img" aria-label="Bilancio: Santo ${A.vinte}, patte ${pat}, Alessio ${B.vinte}"><span style="width:${pct(A.vinte)}%;background:var(--acc)"></span><span style="width:${pct(pat)}%;background:var(--mute)"></span><span style="width:${pct(B.vinte)}%;background:var(--sq-d)"></span></div>
+   <div class="muted small">${tot} partite concluse. I tempi di risposta includono anche la partita in corso.</div></div>
+   <div class="stats">${card('santo', A)}${card('alessio', B)}</div>`;
+}
+function renderBest() {
+  const el = $('migliori');
+  const games = allGames().slice();
+  if (st.p && st.p.mosse && st.p.mosse.length && st.p.stato === 'in_corso') games.push({ ...st.p, nero: other(st.p.bianco), inCorso: true });
+  const list = { santo: [], alessio: [] };
+  for (const g of games) {
+    let rp; try { rp = S.replay((g.mosse || []).map(x => x.u)) } catch (e) { continue }
+    (g.mosse || []).forEach((m, i) => {
+      if (!(m.q === 'M' || (m.q === 'O' && m.g >= 40)) || !rp.hist[i]) return;
+      const who = i % 2 === 0 ? g.bianco : other(g.bianco);
+      list[who].push({ san: rp.hist[i].san, n: Math.floor(i / 2) + 1, col: i % 2 === 0 ? 'Bianco' : 'Nero', m, data: g.inizio, inCorso: g.inCorso });
+    });
+  }
+  const tbl = p => {
+    const L = list[p].sort((a, b) => b.m.g - a.m.g).slice(0, 12);
+    if (!L.length) return `<p class="muted">Ancora nessuna mossa da ricordare.</p>`;
+    return `<table class="stack"><thead><tr><th>Mossa</th><th>Valutazione</th><th>Partita</th><th class="num">Tempo</th></tr></thead><tbody>${L.map(x => `<tr><td><b>${x.n}${x.col === 'Bianco' ? '.' : '…'} ${esc(sanIt(x.san))}</b></td><td>${x.m.q === 'M' ? 'Scacco matto' : 'Ottima, +' + (x.m.g / 100).toFixed(1).replace('.', ',') + ' pedoni'}</td><td class="small">${x.inCorso ? 'in corso' : esc(fmtDate(x.data))} · ${x.col}</td><td class="num">${esc(fmtMs(x.m.ms))}</td></tr>`).join('')}</tbody></table>`;
+  };
+  el.innerHTML = `<div class="stats"><div class="card"><h3 style="font-size:24px;margin-bottom:10px">Santo C.</h3>${tbl('santo')}</div><div class="card"><h3 style="font-size:24px;margin-bottom:10px">Alessio C.</h3>${tbl('alessio')}</div></div><p class="note">Il motore interno analizza ogni mossa a due semimosse di profondità con le catture fino in fondo: è un giudizio indicativo, non quello di un motore da torneo.</p>`;
+}
+function setTab(t) {
+  st.tab = t;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  ['partita', 'storico', 'stat', 'migliori'].forEach(x => $('t-' + x).hidden = x !== t);
+}
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+/* ---------------- App installabile e aggiornamenti ---------------- */
+let instEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; $('instBtn').hidden = false });
+$('instBtn').onclick = async () => { if (!instEvt) return; instEvt.prompt(); try { await instEvt.userChoice } catch (e) {} instEvt = null; $('instBtn').hidden = true };
+window.addEventListener('appinstalled', () => { $('instBtn').hidden = true });
+if ('serviceWorker' in navigator) {
+  let reloaded = false; const hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloaded || !hadCtrl) return; reloaded = true; if (!st.busy) location.reload() });
+  navigator.serviceWorker.register('sw.js').then(r => { r.update(); setInterval(() => r.update(), 30 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update() }) }).catch(() => {});
+}
+
+/* ---------------- Avvio ---------------- */
+render();
+(async () => {
+  const cfg = window.FIREBASE_CONFIG;
+  if (!window.firebase || !cfg || !cfg.apiKey || cfg.apiKey.startsWith('INCOLLA')) { st.loaded = true; $('sub').textContent = window.firebase ? 'Configurazione del database mancante: completa il file firebase-config.js.' : 'Senza connessione a internet: riprova quando sei online.'; render(); return }
+  const timer = setTimeout(() => { if (!st.loaded) { $('sub').textContent = 'Non riesco a raggiungere i dati salvati. Controlla la connessione a internet.' } }, 10000);
+  let db = null;
+  try { firebase.initializeApp(cfg); db = firebase.firestore(); try { await db.enablePersistence({ synchronizeTabs: true }) } catch (e) {} } catch (e) {}
+  if (!db) { clearTimeout(timer); st.loaded = true; $('sub').textContent = 'Non riesco a collegarmi al database.'; render(); return }
+  st.db = db;
+  if (st.me === 'spettatore') st.me = null;
+  else if (st.me && !NAMES[st.me]) st.me = null;
+  let first = true;
+  db.doc('scacchi/partita').onSnapshot(snap => {
+    if (!snap.metadata.fromCache) clearTimeout(timer);
+    const d = snap.exists ? snap.data() : null;
+    if (d && JSON.stringify(d) === JSON.stringify(prevDoc)) { if (first) { st.loaded = true; first = false; render() } return }
+    st.loaded = true;
+    applyDoc(d ? JSON.parse(JSON.stringify(d)) : null, false);
+    if (first) { first = false; if (!st.me && ls.get('sc_me') !== 'spettatore') { if (st.entered) askWho(); else st.pendingWho = true } }
+  }, err => { clearTimeout(timer); st.loaded = true; $('sub').textContent = 'Collegamento ai dati interrotto. Ricarica la pagina per riprovare.'; render() });
+  db.collection('storico').orderBy('fine', 'desc').limit(300).onSnapshot(q => {
+    st.storico = q.docs.map(d => d.data()).filter(r => r && r.bianco && Array.isArray(r.mosse)); renderStorico(); renderStat(); renderBest();
+  }, () => {});
+})();
+}
+</script>
+</body>
+</html>
