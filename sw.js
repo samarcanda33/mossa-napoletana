@@ -1,5 +1,5 @@
 // Mossa Napoletana: service worker "prima la rete", così l'app è sempre aggiornata.
-const CACHE = 'mossa-v1';
+const CACHE = 'mossa-v2';
 const SHELL = ['./', 'index.html', 'motore.js', 'firebase-config.js', 'manifest.webmanifest', 'logo.png', 'favicon.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
